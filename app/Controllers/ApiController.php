@@ -610,18 +610,14 @@ final class ApiController
             : 'light';
 
         $userThemeOverride = null;
-        $canEditAppointments = false;
+        $canEditAppointments = true;
         if (!empty($_SESSION['user_id'])) {
-            $ustmt = $this->pdo->prepare(
-                'SELECT user_theme_override, can_edit_appointments FROM users WHERE id = :id AND tenant_id = :tid LIMIT 1'
-            );
-            $ustmt->execute(['id' => (int) $_SESSION['user_id'], 'tid' => $homeTenantId]);
-            $urow = $ustmt->fetch();
+            $urow = $this->fetchSignedInUserProfile((int) $_SESSION['user_id'], $homeTenantId);
             if ($urow && ($urow['user_theme_override'] === 'dark' || $urow['user_theme_override'] === 'light')) {
                 $userThemeOverride = (string) $urow['user_theme_override'];
             }
-            if ($urow) {
-                $canEditAppointments = (int) ($urow['can_edit_appointments'] ?? 0) === 1;
+            if ($urow && array_key_exists('can_edit_appointments', $urow)) {
+                $canEditAppointments = (int) $urow['can_edit_appointments'] === 1;
             }
         }
 
@@ -1672,13 +1668,46 @@ final class ApiController
             return false;
         }
 
-        $stmt = $this->pdo->prepare(
-            'SELECT can_edit_appointments FROM users WHERE id = :id AND is_active = 1 LIMIT 1'
-        );
-        $stmt->execute(['id' => $userId]);
-        $row = $stmt->fetch();
+        $profile = $this->fetchSignedInUserProfile($userId, Auth::homeTenantId());
+        if ($profile === null || !array_key_exists('can_edit_appointments', $profile)) {
+            return true;
+        }
 
-        return $row && (int) ($row['can_edit_appointments'] ?? 0) === 1;
+        return (int) $profile['can_edit_appointments'] === 1;
+    }
+
+    /**
+     * Theme and appointment permission for the signed-in user.
+     * Falls back to the theme-only query if the permission column is not in place yet,
+     * so a missing migration cannot knock PIN sign-in offline.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function fetchSignedInUserProfile(int $userId, int $tenantId): ?array
+    {
+        try {
+            $stmt = $this->pdo->prepare(
+                'SELECT user_theme_override, can_edit_appointments
+                 FROM users
+                 WHERE id = :id AND tenant_id = :tid
+                 LIMIT 1'
+            );
+            $stmt->execute(['id' => $userId, 'tid' => $tenantId]);
+            $row = $stmt->fetch();
+
+            return $row ?: null;
+        } catch (\Throwable) {
+            $stmt = $this->pdo->prepare(
+                'SELECT user_theme_override
+                 FROM users
+                 WHERE id = :id AND tenant_id = :tid
+                 LIMIT 1'
+            );
+            $stmt->execute(['id' => $userId, 'tid' => $tenantId]);
+            $row = $stmt->fetch();
+
+            return $row ?: null;
+        }
     }
 
     /** Soft-delete tasks (Admin UI); not granted to tenant_task. */
@@ -2554,14 +2583,30 @@ final class ApiController
         }
 
         $tenantId = Auth::effectiveTenantId();
-        $stmt = $this->pdo->prepare(
-            'SELECT id, display_name, email, role, is_active, can_edit_appointments, last_login_at, created_at
-             FROM users
-             WHERE tenant_id = :tenant_id
-             ORDER BY is_active DESC, display_name ASC'
-        );
-        $stmt->execute(['tenant_id' => $tenantId]);
-        json_response(['ok' => true, 'users' => $stmt->fetchAll()]);
+        try {
+            $stmt = $this->pdo->prepare(
+                'SELECT id, display_name, email, role, is_active, can_edit_appointments, last_login_at, created_at
+                 FROM users
+                 WHERE tenant_id = :tenant_id
+                 ORDER BY is_active DESC, display_name ASC'
+            );
+            $stmt->execute(['tenant_id' => $tenantId]);
+            $users = $stmt->fetchAll();
+        } catch (\Throwable) {
+            $stmt = $this->pdo->prepare(
+                'SELECT id, display_name, email, role, is_active, last_login_at, created_at
+                 FROM users
+                 WHERE tenant_id = :tenant_id
+                 ORDER BY is_active DESC, display_name ASC'
+            );
+            $stmt->execute(['tenant_id' => $tenantId]);
+            $users = $stmt->fetchAll();
+            foreach ($users as &$user) {
+                $user['can_edit_appointments'] = 1;
+            }
+            unset($user);
+        }
+        json_response(['ok' => true, 'users' => $users]);
     }
 
     public function createUserAdmin(): void

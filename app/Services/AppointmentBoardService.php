@@ -76,6 +76,12 @@ final class AppointmentBoardService
 
             self::ensureEntryColumns($pdo);
             self::ensureAppointmentTypeEnum($pdo);
+            self::addColumnIfMissing(
+                $pdo,
+                'users',
+                'can_edit_appointments',
+                'TINYINT(1) NOT NULL DEFAULT 1 AFTER is_active'
+            );
 
             $pdo->exec(
                 'UPDATE tenants
