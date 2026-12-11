@@ -291,7 +291,121 @@ final class ApiController
             'slots' => $slots,
             'slot_open_counts' => $slotOpenCounts,
             'tasks' => $tasks,
+            'scoreboard' => $this->buildTaskScoreboard($tenantId, $date, $sessionUserId),
         ]);
+    }
+
+    /**
+     * Daily and weekly completion shares for the signed-in person versus the rest of the team.
+     *
+     * @return array{daily: array<string, int|string>, weekly: array<string, int|string>}
+     */
+    private function buildTaskScoreboard(int $tenantId, string $today, int $userId): array
+    {
+        $openStmt = $this->pdo->prepare(
+            'SELECT COUNT(*)
+             FROM task_occurrences o
+             INNER JOIN tasks t ON t.id = o.task_id
+             WHERE o.tenant_id = :tenant_id
+               AND o.completed_at IS NULL
+               AND t.deleted_at IS NULL
+               AND t.is_active = 1
+               AND (
+                    o.due_date = :due_date_exact
+                    OR (t.is_infinity = 1 AND o.due_date <= :due_date_upto)
+               )'
+        );
+        $openStmt->execute([
+            'tenant_id' => $tenantId,
+            'due_date_exact' => $today,
+            'due_date_upto' => $today,
+        ]);
+        $dailyOpen = (int) $openStmt->fetchColumn();
+
+        $dailyDoneStmt = $this->pdo->prepare(
+            'SELECT
+                SUM(CASE WHEN o.completed_by_user_id = :me THEN 1 ELSE 0 END) AS mine,
+                SUM(CASE WHEN o.completed_by_user_id IS NULL OR o.completed_by_user_id <> :me_other THEN 1 ELSE 0 END) AS others
+             FROM task_occurrences o
+             INNER JOIN tasks t ON t.id = o.task_id
+             WHERE o.tenant_id = :tenant_id
+               AND o.due_date = :due_date
+               AND o.completed_at IS NOT NULL
+               AND t.deleted_at IS NULL'
+        );
+        $dailyDoneStmt->execute([
+            'tenant_id' => $tenantId,
+            'due_date' => $today,
+            'me' => $userId,
+            'me_other' => $userId,
+        ]);
+        $dailyDone = $dailyDoneStmt->fetch() ?: [];
+        $dailyMine = (int) ($dailyDone['mine'] ?? 0);
+        $dailyOthers = (int) ($dailyDone['others'] ?? 0);
+
+        $tz = TenantTime::timezoneObject($this->pdo, $tenantId);
+        $todayDt = new \DateTimeImmutable($today . ' 12:00:00', $tz);
+        $weekStartDt = $todayDt->modify('-' . ((int) $todayDt->format('N') - 1) . ' days');
+        $weekStart = $weekStartDt->format('Y-m-d');
+
+        $weekStmt = $this->pdo->prepare(
+            'SELECT
+                SUM(CASE WHEN o.completed_at IS NOT NULL AND o.completed_by_user_id = :me THEN 1 ELSE 0 END) AS mine,
+                SUM(CASE WHEN o.completed_at IS NOT NULL AND (o.completed_by_user_id IS NULL OR o.completed_by_user_id <> :me_other) THEN 1 ELSE 0 END) AS others,
+                SUM(CASE WHEN o.completed_at IS NULL AND t.is_active = 1 THEN 1 ELSE 0 END) AS still_open
+             FROM task_occurrences o
+             INNER JOIN tasks t ON t.id = o.task_id
+             WHERE o.tenant_id = :tenant_id
+               AND t.deleted_at IS NULL
+               AND o.due_date >= :week_start
+               AND o.due_date <= :today'
+        );
+        $weekStmt->execute([
+            'tenant_id' => $tenantId,
+            'week_start' => $weekStart,
+            'today' => $today,
+            'me' => $userId,
+            'me_other' => $userId,
+        ]);
+        $weekRow = $weekStmt->fetch() ?: [];
+        $weekMine = (int) ($weekRow['mine'] ?? 0);
+        $weekOthers = (int) ($weekRow['others'] ?? 0);
+        $weekOpen = (int) ($weekRow['still_open'] ?? 0);
+
+        $carryStmt = $this->pdo->prepare(
+            'SELECT COUNT(*)
+             FROM task_occurrences o
+             INNER JOIN tasks t ON t.id = o.task_id
+             WHERE o.tenant_id = :tenant_id
+               AND t.deleted_at IS NULL
+               AND t.is_active = 1
+               AND t.is_infinity = 1
+               AND o.completed_at IS NULL
+               AND o.due_date < :week_start'
+        );
+        $carryStmt->execute([
+            'tenant_id' => $tenantId,
+            'week_start' => $weekStart,
+        ]);
+        $weekOpen += (int) $carryStmt->fetchColumn();
+
+        return [
+            'daily' => [
+                'total' => $dailyOpen + $dailyMine + $dailyOthers,
+                'mine' => $dailyMine,
+                'others' => $dailyOthers,
+                'open' => $dailyOpen,
+                'caption' => 'Today',
+            ],
+            'weekly' => [
+                'total' => $weekOpen + $weekMine + $weekOthers,
+                'mine' => $weekMine,
+                'others' => $weekOthers,
+                'open' => $weekOpen,
+                'caption' => 'This week',
+                'range_label' => $weekStartDt->format('M j') . ' – ' . $todayDt->format('M j'),
+            ],
+        ];
     }
 
     /** Open occurrences for today where the task is assigned to the current user. */

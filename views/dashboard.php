@@ -43,6 +43,14 @@
         <ul id="weather-alerts-list" class="weather-alerts-list"></ul>
     </section>
 
+    <section id="task-scoreboard" class="card task-scoreboard hidden" aria-label="Team progress">
+        <h2 class="today-title">Team progress</h2>
+        <div class="task-scoreboard-grid">
+            <article class="task-scoreboard-panel" id="score-daily"></article>
+            <article class="task-scoreboard-panel" id="score-weekly"></article>
+        </div>
+    </section>
+
     <section class="card board-card">
         <div class="today-header board-card-header">
             <h2 class="today-title">Open tasks</h2>

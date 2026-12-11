@@ -841,6 +841,87 @@
       startWeatherPolling();
     }
 
+    function scorePercent(part, total) {
+      if (!total) return 0;
+      return Math.round((Number(part) / Number(total)) * 100);
+    }
+
+    function renderScorePanel(el, title, block) {
+      if (!el) return;
+      const total = Number(block?.total) || 0;
+      const mine = Number(block?.mine) || 0;
+      const others = Number(block?.others) || 0;
+      const open = Number(block?.open) || 0;
+      const youPct = scorePercent(mine, total);
+      const othersPct = scorePercent(others, total);
+      const youWidth = total ? (mine / total) * 100 : 0;
+      const othersWidth = total ? (others / total) * 100 : 0;
+      const caption = block?.range_label
+        ? `${block.range_label} · Monday through today`
+        : block?.caption || "";
+      el.innerHTML = "";
+      const h = document.createElement("h3");
+      h.textContent = title;
+      el.appendChild(h);
+      const cap = document.createElement("p");
+      cap.className = "muted task-scoreboard-caption";
+      cap.textContent = caption;
+      el.appendChild(cap);
+      const bar = document.createElement("div");
+      bar.className = "score-bar";
+      bar.setAttribute("role", "img");
+      bar.setAttribute(
+        "aria-label",
+        total
+          ? `${title}: you ${youPct} percent, everyone else ${othersPct} percent, ${total} tasks`
+          : `${title}: no tasks`
+      );
+      if (total) {
+        const you = document.createElement("span");
+        you.className = "score-bar-you";
+        you.style.width = `${youWidth}%`;
+        const rest = document.createElement("span");
+        rest.className = "score-bar-others";
+        rest.style.width = `${othersWidth}%`;
+        bar.appendChild(you);
+        bar.appendChild(rest);
+      }
+      el.appendChild(bar);
+      const list = document.createElement("ul");
+      list.className = "score-legend";
+      const rows = [
+        ["score-swatch-you", "You", mine, youPct],
+        ["score-swatch-others", "Everyone else", others, othersPct],
+        ["score-swatch-open", "Total tasks", total, null],
+      ];
+      rows.forEach(([swatch, label, count, pct]) => {
+        const li = document.createElement("li");
+        const name = document.createElement("span");
+        const dot = document.createElement("span");
+        dot.className = `score-swatch ${swatch}`;
+        name.appendChild(dot);
+        name.appendChild(document.createTextNode(label));
+        const value = document.createElement("strong");
+        value.textContent = pct == null ? String(count) : `${pct}% · ${count}`;
+        li.appendChild(name);
+        li.appendChild(value);
+        list.appendChild(li);
+      });
+      el.appendChild(list);
+    }
+
+    function renderScoreboard(scoreboard) {
+      const wrap = document.getElementById("task-scoreboard");
+      if (!wrap) return;
+      if (!scoreboard?.daily || !scoreboard?.weekly) {
+        wrap.classList.add("hidden");
+        return;
+      }
+      renderScorePanel(document.getElementById("score-daily"), "Daily", scoreboard.daily);
+      renderScorePanel(document.getElementById("score-weekly"), "Weekly", scoreboard.weekly);
+      wrap.classList.remove("hidden");
+    }
+
     async function refresh() {
       if (!hasUser) return;
       if (refreshInFlight) return;
@@ -867,6 +948,7 @@
       const todayLabel = board.today || new Date().toISOString().slice(0, 10);
       setCompletedTodayButton(board.completed);
       setAssignedToMeButton(board.assigned_to_me_open);
+      renderScoreboard(board.scoreboard);
 
       const assignedOpen = Number(board.assigned_to_me_open) || 0;
       if (

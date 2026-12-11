@@ -347,6 +347,59 @@ li.task { display: flex; justify-content: space-between; border-bottom: 1px soli
 textarea { width: 100%; border-radius: 10px; border: 1px solid #ccd5ef; padding: 10px; font-family: inherit; font-size: 15px; }
 
 /* Dashboard: Kanban-style horizontal columns (scroll on narrow viewports) */
+.task-scoreboard-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 12px;
+}
+.task-scoreboard-panel h3 {
+  margin: 0 0 2px;
+  font-size: 1.05rem;
+}
+.task-scoreboard-caption {
+  margin: 0 0 10px;
+  font-size: 13px;
+}
+.score-bar {
+  display: flex;
+  height: 14px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #e6ebff;
+}
+.theme-dark .score-bar { background: #2a3658; }
+.score-bar-you { background: #4e6ef2; }
+.score-bar-others { background: #8b9cff; }
+.score-legend {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+.score-legend li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 0;
+  padding: 0;
+}
+.score-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  margin-right: 6px;
+}
+.score-swatch-you { background: #4e6ef2; }
+.score-swatch-others { background: #8b9cff; }
+.score-swatch-open { background: #c5cee8; }
+.theme-dark .score-swatch-open { background: #3d4d73; }
+@media (max-width: 720px) {
+  .task-scoreboard-grid { grid-template-columns: 1fr; }
+}
 .board-card { max-width: none; }
 .dashboard .board-card { margin-left: auto; margin-right: auto; max-width: 100%; }
 
