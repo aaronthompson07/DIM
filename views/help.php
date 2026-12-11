@@ -19,7 +19,7 @@
 <main class="dashboard help-page">
     <section class="card help-intro">
         <h1>How DoItMeow works</h1>
-        <p class="muted">DoItMeow is a task board for your workplace: your company signs in once, then each person uses a short PIN on shared devices. This guide describes current behavior across the app (tasks, admin, time zones, weather, and more).</p>
+        <p class="muted">DoItMeow is a task board for your workplace: your company signs in once, then each person uses a short PIN on shared devices. This guide describes current behavior across the app (tasks, the appointment board, admin, time zones, weather, and more).</p>
     </section>
 
     <nav class="card help-toc" aria-label="On this page">
@@ -51,7 +51,7 @@
             <h3>Tips</h3>
             <ul>
                 <li>Company session and user PIN are separate: logging out “all the way” uses <strong>Logout</strong> and returns you to the company login page.</li>
-                <li>After too many wrong PIN attempts, your PIN may lock briefly for security.</li>
+                <li>After <strong>5 wrong PIN attempts</strong>, that PIN locks for <strong>30 minutes</strong>. Ask a manager or admin if you are locked out.</li>
                 <li>The footer can show <strong>live local time</strong> for your company’s time zone once you are company-signed-in. <strong>Current weather</strong> in the footer (from your company’s US ZIP) loads after you complete PIN sign-in, because that data is tied to your user session. After PIN sign-in you also get <strong>Support &amp; tickets</strong> in the footer to open your company’s support page.</li>
             </ul>
         </section>
@@ -82,11 +82,11 @@
             <h3>The board</h3>
             <p>Open tasks for <strong>today</strong> (in the <a href="#company-time">company time zone</a>) appear in columns by <strong>time of day</strong> (for example Morning, Afternoon, Evening). Admins define those columns under Admin → Time of day. Each column grows with its open tasks; use normal page scroll to move through the board (on wide screens you can still scroll sideways if there are many columns).</p>
             <ul>
-                <li><strong>Done</strong> — Marks today’s occurrence complete. Completed work shows in “Completed today.”</li>
-                <li><strong>Add task / Edit</strong> — Users with task-edit permission can add a task from the board header and edit a task inline from each card without leaving the dashboard.</li>
+                <li><strong>Done</strong> — Marks today’s occurrence complete. Completed work shows in “Completed today.” You can undo a completion you made today. Managers and above can undo anyone’s completion from today.</li>
+                <li><strong>Add task / Edit</strong> — People who can edit tasks use <strong>Add task</strong> in the board header, or <strong>Edit</strong> on a card. Both open a form on the dashboard (you do not go to Admin).</li>
                 <li><strong>Infinity</strong> — Some tasks carry forward until done; the board may label them as carried over.</li>
                 <li><strong>Assigned to me</strong> — Opens a list of today’s open tasks assigned to you; you can complete them from there without hunting the columns. If that count <strong>increases while you stay on the dashboard</strong> (someone assigns you more work), the list can open automatically so the new items are visible.</li>
-                <li><strong>Completed today</strong> — Lists what was finished today; managers can sometimes undo a completion from the same day. Completion times are shown in the <a href="#company-time">company time zone</a> (not the web server’s clock).</li>
+                <li><strong>Completed today</strong> — Lists what was finished today, with completion times in the <a href="#company-time">company time zone</a> (not the web server’s clock).</li>
                 <li><strong>Live updates</strong> — While your PIN is active, the task board refreshes periodically so you see changes from teammates. Recurring tasks (including weekly and infinity) get their “today” row automatically when you open the dashboard so they can appear even if they were first saved on a different weekday.</li>
                 <li><strong>PIN errors</strong> — If your PIN is wrong or invalid, a highlighted message appears above the keypad so it’s easy to notice; try again or ask an admin to confirm your PIN.</li>
             </ul>
@@ -94,22 +94,23 @@
             <p>If your company saved a US ZIP, see <a href="#company-time">Company time, weather &amp; footer</a>. Active NWS alerts appear in a highlighted card above the task columns when present.</p>
             <h3>System messages</h3>
             <p>Notices can appear above weather alerts on the dashboard. Tenant admins only publish for their own company. Owner/super admin can also publish global notices and maintenance mode (global; view-only for everyone except owner/super admin until removed).</p>
-            <h3>Recurrence (in admin)</h3>
-            <p>Tasks can be one-off, daily, weekly, bi-weekly (with an anchor date), monthly, or quarterly. Monthly and quarterly can use either a day of month or the <strong>first chosen weekday</strong> in that month. Admins set recurrence when creating or editing a task. Which day counts as “today” follows the company time zone.</p>
+            <h3>Recurrence</h3>
+            <p>Tasks can be one-off, daily, weekly, bi-weekly, monthly, or quarterly. Weekly and bi-weekly can run on any combination of weekdays. Bi-weekly and quarterly use an <strong>anchor date</strong> (every other week, or every 3 months, from that date). Monthly and quarterly can use a day of month or the <strong>first chosen weekday</strong> in that period. People who can edit tasks set this on the dashboard or under Admin → Tasks. Which day counts as “today” follows the company time zone.</p>
         </section>
 
         <section class="card help-section" id="appointment-board">
             <h2>Appointment board</h2>
-            <p>After PIN sign-in, open <strong>Appointments</strong> from the dashboard header to add rows to a live schedule for waiting areas or treatment rooms.</p>
+            <p>After PIN sign-in, <strong>Appointments</strong> appears in the dashboard header for everyone. It is a live schedule for waiting areas or treatment rooms. People with <strong>appointment board additions</strong> can add and edit rows. Everyone else can view the board and mark rows done.</p>
             <ul>
-                <li><strong>Patient name</strong> — Enter a name on the form, or leave it blank to use a random privacy label.</li>
-                <li><strong>Type</strong> — Choose <strong>Room</strong>, <strong>Treatment</strong>, or <strong>Anesthesia</strong> for each row (shown on the public board).</li>
-                <li><strong>Additions</strong> — Under <strong>Admin → People</strong>, open an account and use <strong>Security → Appointment board additions</strong>. With it on, that person can add and edit rows. With it off, they can still open Appointments and mark rows done.</li>
-                <li><strong>Edit &amp; done</strong> — On the Appointments page, people with additions permission use <strong>Edit</strong> to change a row. Anyone signed in can use <strong>Mark done</strong> to remove a row from the board. On the public display, tap <strong>Done</strong> on a row for the same effect. Rows do not auto-remove by time.</li>
-                <li><strong>Public display</strong> — Under <strong>Admin → Company</strong>, copy the public board URL. People with appointment board additions also see that link on the Appointments page. Open it on a tablet or TV with <code>?company=…</code> in the address bar.</li>
-                <li><strong>Colors</strong> — Past-due appointments are red, those within the next two hours are yellow, and later ones are green. Rows sort with the most overdue at the top and the furthest appointment at the bottom.</li>
-                <li><strong>Your reminder</strong> — After PIN sign-in, if an appointment assigned to you starts within 10 minutes, a reminder pops up. It is only for that assigned person. Choose <strong>Got it</strong> to dismiss it for this visit.</li>
-                <li><strong>Public display</strong> — The board refreshes every 30 seconds and shows appointment <strong>times only</strong> (no dates). The footer clock still shows the full date for reference. The public display does not show personal reminders.</li>
+                <li><strong>Patient name</strong> — Enter a name, or leave it blank to use a random privacy label.</li>
+                <li><strong>Type</strong> — Choose <strong>Room</strong>, <strong>Treatment</strong>, or <strong>Anesthesia</strong>. The type is shown on the public board.</li>
+                <li><strong>Assigned person</strong> — Each row is assigned to one team member.</li>
+                <li><strong>Time</strong> — The date and time use your <a href="#company-time">company time zone</a>. The public board shows the <strong>time only</strong> (no date).</li>
+                <li><strong>Additions</strong> — Under <strong>Admin → People</strong>, <strong>Security → Appointment board additions</strong> is on the Add user form and inside <strong>Edit</strong> for an existing person. On means they can add and edit. Off means they can still open Appointments and mark rows done. New people start with it on.</li>
+                <li><strong>Edit &amp; done</strong> — <strong>Edit</strong> is only for people with additions. Anyone signed in can use <strong>Mark done</strong>. On the public display, <strong>Done</strong> does the same thing and does not ask for a PIN. Rows stay until someone marks them done. They do not drop off by time.</li>
+                <li><strong>Colors</strong> — Past-due appointments are red, those within the next two hours are yellow, and later ones are green. Rows sort with the most overdue at the top.</li>
+                <li><strong>Your reminder</strong> — After PIN sign-in, on any page, a reminder pops up when an appointment assigned to <em>you</em> starts within 10 minutes. Other people do not get that popup. Choose <strong>Got it</strong> to hide it for this browser visit. The public display does not show reminders.</li>
+                <li><strong>Public display</strong> — <strong>Admin → Company</strong> shows the public board URL, with <strong>Copy link</strong> and <strong>New link code</strong> (a new code replaces the old address on tablets and TVs). People with additions also see the URL on the Appointments page. The display refreshes every 30 seconds and shows times only. A clock on that page still shows the full date.</li>
             </ul>
         </section>
 
@@ -133,20 +134,20 @@
                 <li><strong>Tasks</strong> — Create and edit tasks: title, details, priority, time-of-day column, recurrence, optional assignee, infinity, and active/inactive. Edit can open <strong>inline under the task row</strong> so you don’t scroll back to the top. <strong>Delete</strong> soft-deletes a task: it disappears from the board and task list but past completions stay available for reporting.</li>
                 <li><strong>Time of day</strong> — Name and order the columns on the dashboard; you can deactivate a slot you no longer need. Task assignments use the slot saved on each task; the board keeps tasks aligned with your columns.</li>
                 <li><strong>Priorities</strong> — Colors and labels used on the board.</li>
-                <li><strong>Messages</strong> — Tenant admins see only tenant-wide notices for their company. Owner/super admin additionally see options for global notices and maintenance mode (global-only; most users become view-only until removed).</li>
-                <li><strong>People</strong> — Create users, roles, and PINs. Each account has a <strong>Security</strong> section. <strong>Appointment board additions</strong> controls whether that person can add and edit appointment-board rows. Without it, they can view the board and mark rows done.</li>
-                <li><strong>Company</strong> — Company name, owner email, <strong>time zone</strong> (dropdown), <strong>US ZIP for weather</strong> (optional), header logo URL, default theme, and (for privileged roles) company login, plan, and account active flag.</li>
-                <li><strong>Plans / Feature matrix</strong> — Subscription level and which optional features (reports, training, chat, ads, etc.) are on for your tenant.</li>
+                <li><strong>System messages</strong> — Tenant admins publish notices for their own company. Owner/super admin can also publish global notices and maintenance mode (global-only; most users become view-only until it is removed).</li>
+                <li><strong>People</strong> — Create users, roles, and PINs, or turn access off (people are not deleted). <strong>Security → Appointment board additions</strong> is on Add user and inside Edit. See <a href="#appointment-board">Appointment board</a>.</li>
+                <li><strong>Company</strong> — Company name, owner email, <strong>time zone</strong> (dropdown), <strong>US ZIP for weather</strong> (optional), header logo URL, default theme, the <strong>public appointment board URL</strong> (copy or replace the link code), and (for owner/super admin) company login, plan, and account active flag. Tenant admins and above can open this page.</li>
+                <li><strong>Billing plans</strong> and <strong>Feature matrix</strong> — Separate pages. Plans are the subscription levels. The feature matrix turns optional modules (reports, training, chat, ads, and so on) on or off for each plan.</li>
                 <li><strong>Holiday themes</strong> (owner / super admin) — Site-wide seasonal backgrounds for all companies. Eleven federal holiday themes are stored in the database (New Year through Christmas). Choose <em>Automatic</em> (±4 days by calendar), <em>Force</em> one theme for everyone, or <em>Off</em>. Click a swatch to preview, then save.</li>
                 <li><strong>Training</strong> (when enabled) — Definitions, templates, and assigning training to users.</li>
-                <li><strong>Audit logs</strong> (when enabled) — History of important actions.</li>
+                <li><strong>Activity logs</strong> (when enabled) — History of important actions.</li>
             </ul>
             <p>New companies created from the public registration form also pick a <strong>time zone</strong> from the same kind of dropdown.</p>
         </section>
 
         <section class="card help-section" id="reports">
             <h2>Reports</h2>
-            <p>When your plan includes <strong>Reports</strong> and your role is <strong>manager or higher</strong>, open <strong>Reports</strong> from the <strong>Admin home</strong> cards (or bookmark <code>/reports</code>). You’ll see completions by date range: totals per day, per person, and a detail list. Historical data includes work from tasks that were later soft-deleted. Dates and completion times in the detail table use the <a href="#company-time">company time zone</a>.</p>
+            <p>When your plan includes <strong>Reports</strong> and your role is <strong>manager or higher</strong>, open <strong>Task reports</strong> from the <strong>Admin home</strong> cards (or bookmark <code>/reports</code>). You’ll see completions by date range (up to 366 days): totals per day, per person, and a detail list. Historical data includes work from tasks that were later soft-deleted. Dates and completion times in the detail table use the <a href="#company-time">company time zone</a>.</p>
             <p>Use the <strong>Rows</strong> control to load more or fewer completions in the detail table (including “all” up to 50,000). <strong>Export CSV</strong> downloads the detail rows currently loaded (full task details in the file, not the shortened table preview).</p>
             <p>Default date ranges use <strong>company-local dates</strong> when your session includes the company time zone.</p>
         </section>
@@ -173,7 +174,7 @@
 
         <section class="card help-section" id="changelog">
             <h2>Changelog &amp; version</h2>
-            <p>The site footer shows the <strong>deployed app version</strong> (from the <code>VERSION</code> file at the project root, unless <code>APP_VERSION</code> is set in server configuration) and a link to the <a href="/changelog">changelog page</a>. That page lists release notes from the database, which are updated when new migrations run on deploy. Versions are ordered with <strong>newest first</strong> using proper version numbers (for example 1.0.11 after 1.0.10), not as plain text.</p>
+            <p>The site footer shows the <strong>deployed app version</strong> (from the <code>VERSION</code> file at the project root, unless <code>APP_VERSION</code> is set in server configuration) and a link to the <a href="/changelog">changelog page</a>. That page lists release notes from the database, which are updated when new migrations run on deploy. The newest note should match the deployed version. Versions are ordered with <strong>newest first</strong> using proper version numbers (for example 1.0.11 after 1.0.10), not as plain text.</p>
         </section>
 
         <section class="card help-section" id="other">
@@ -183,7 +184,7 @@
             <h3>Theme</h3>
             <p>Light and dark themes are available wherever you see <strong>Toggle theme</strong>. Logged-in users can have a personal preference stored when supported.</p>
             <h3>This help page</h3>
-            <p>The product team intends to keep this guide aligned with shipped behavior (tasks, admin, time zones, weather, reports, training, and plans). If something here doesn’t match what you see, tell your admin so they can confirm your plan settings or report a discrepancy.</p>
+            <p>The product team intends to keep this guide aligned with shipped behavior (tasks, the appointment board, admin, time zones, weather, reports, training, and plans). If something here doesn’t match what you see, tell your admin so they can confirm your plan settings or report a discrepancy.</p>
             <h3>Need more detail?</h3>
             <p>Ask your <strong>tenant admin</strong> or <strong>owner</strong> for company-specific rules (PIN policy, which columns to use, time zone and ZIP choices, and training expectations).</p>
         </section>

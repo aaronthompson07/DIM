@@ -67,13 +67,7 @@ final class MigrationRunner
     /** PDO::exec() runs only one statement on MySQL; migration files may contain several. */
     private static function execMigrationSql(PDO $pdo, string $sql): void
     {
-        $withoutComments = preg_replace('/^\s*--.*$/m', '', $sql) ?? $sql;
-        $parts = explode(';', $withoutComments);
-        foreach ($parts as $part) {
-            $statement = trim($part);
-            if ($statement === '') {
-                continue;
-            }
+        foreach (self::splitSqlStatements($sql) as $statement) {
             try {
                 $pdo->exec($statement);
             } catch (PDOException $e) {
@@ -82,6 +76,61 @@ final class MigrationRunner
                 }
             }
         }
+    }
+
+    /**
+     * Split on semicolons that end statements. Semicolons inside quotes stay in the statement
+     * (a changelog sentence once stopped every later migration).
+     *
+     * @return list<string>
+     */
+    private static function splitSqlStatements(string $sql): array
+    {
+        $withoutComments = preg_replace('/^\s*--.*$/m', '', $sql) ?? $sql;
+        $statements = [];
+        $buffer = '';
+        $length = strlen($withoutComments);
+        $quote = '';
+
+        for ($i = 0; $i < $length; $i++) {
+            $ch = $withoutComments[$i];
+            if ($quote !== '') {
+                $buffer .= $ch;
+                if ($ch === '\\' && $i + 1 < $length) {
+                    $buffer .= $withoutComments[++$i];
+                    continue;
+                }
+                if ($ch === $quote) {
+                    if ($i + 1 < $length && $withoutComments[$i + 1] === $quote) {
+                        $buffer .= $withoutComments[++$i];
+                        continue;
+                    }
+                    $quote = '';
+                }
+                continue;
+            }
+            if ($ch === "'" || $ch === '"') {
+                $quote = $ch;
+                $buffer .= $ch;
+                continue;
+            }
+            if ($ch === ';') {
+                $statement = trim($buffer);
+                if ($statement !== '') {
+                    $statements[] = $statement;
+                }
+                $buffer = '';
+                continue;
+            }
+            $buffer .= $ch;
+        }
+
+        $statement = trim($buffer);
+        if ($statement !== '') {
+            $statements[] = $statement;
+        }
+
+        return $statements;
     }
 
     /** Idempotent re-runs (e.g. column/table already exists from a partial deploy). */
