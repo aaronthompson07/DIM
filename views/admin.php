@@ -323,6 +323,12 @@ $adminPanelVisible = static function (string $panel) use ($adminSection): bool {
                     <select id="new-user-role"></select>
                     <label>6-digit PIN</label>
                     <input type="password" id="new-user-pin" maxlength="6" pattern="\d{6}" inputmode="numeric" required>
+                    <h3 class="user-security-heading">Security</h3>
+                    <label class="inline-check">
+                        <input type="checkbox" id="new-user-can-edit-appointments" checked>
+                        Appointment board additions
+                    </label>
+                    <p class="muted form-hint">When this is off, the person can open the appointment board and mark rows done, but cannot add or edit appointments.</p>
                     <button type="submit">Create user</button>
                 </form>
                 <h3>Team</h3>

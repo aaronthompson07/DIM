@@ -1099,6 +1099,10 @@ a.admin-hub-external:hover {
   padding-top: 12px;
   border-top: 1px solid #e8edff;
 }
+.user-security-heading {
+  margin: 8px 0 0;
+  font-size: 1rem;
+}
 .theme-dark .user-admin-expand {
   border-color: #2a3658;
 }

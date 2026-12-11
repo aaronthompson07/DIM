@@ -610,14 +610,18 @@ final class ApiController
             : 'light';
 
         $userThemeOverride = null;
+        $canEditAppointments = false;
         if (!empty($_SESSION['user_id'])) {
             $ustmt = $this->pdo->prepare(
-                'SELECT user_theme_override FROM users WHERE id = :id AND tenant_id = :tid LIMIT 1'
+                'SELECT user_theme_override, can_edit_appointments FROM users WHERE id = :id AND tenant_id = :tid LIMIT 1'
             );
             $ustmt->execute(['id' => (int) $_SESSION['user_id'], 'tid' => $homeTenantId]);
             $urow = $ustmt->fetch();
             if ($urow && ($urow['user_theme_override'] === 'dark' || $urow['user_theme_override'] === 'light')) {
                 $userThemeOverride = (string) $urow['user_theme_override'];
+            }
+            if ($urow) {
+                $canEditAppointments = (int) ($urow['can_edit_appointments'] ?? 0) === 1;
             }
         }
 
@@ -670,6 +674,7 @@ final class ApiController
                 'tenant_id' => $homeTenantId,
                 'can_edit_tasks' => $this->isTaskEditor(),
                 'can_delete_tasks' => $this->isTaskDeleter(),
+                'can_edit_appointments' => $canEditAppointments,
                 'can_view_all_support' => in_array((string) ($_SESSION['role'] ?? ''), ['owner', 'super_admin'], true),
             ] : null,
         ]);
@@ -1660,6 +1665,22 @@ final class ApiController
         return in_array($r, ['owner', 'super_admin', 'tenant_admin', 'tenant_manager', 'tenant_task'], true);
     }
 
+    private function userCanEditAppointments(): bool
+    {
+        $userId = (int) ($_SESSION['user_id'] ?? 0);
+        if ($userId < 1) {
+            return false;
+        }
+
+        $stmt = $this->pdo->prepare(
+            'SELECT can_edit_appointments FROM users WHERE id = :id AND is_active = 1 LIMIT 1'
+        );
+        $stmt->execute(['id' => $userId]);
+        $row = $stmt->fetch();
+
+        return $row && (int) ($row['can_edit_appointments'] ?? 0) === 1;
+    }
+
     /** Soft-delete tasks (Admin UI); not granted to tenant_task. */
     private function isTaskDeleter(): bool
     {
@@ -2534,7 +2555,7 @@ final class ApiController
 
         $tenantId = Auth::effectiveTenantId();
         $stmt = $this->pdo->prepare(
-            'SELECT id, display_name, email, role, is_active, last_login_at, created_at
+            'SELECT id, display_name, email, role, is_active, can_edit_appointments, last_login_at, created_at
              FROM users
              WHERE tenant_id = :tenant_id
              ORDER BY is_active DESC, display_name ASC'
@@ -2575,11 +2596,12 @@ final class ApiController
         $tenantId = Auth::effectiveTenantId();
         $pinHash = password_hash($pin, PASSWORD_DEFAULT);
         $lookup = Auth::pinLookupHash($pin);
+        $canEditAppointments = !array_key_exists('can_edit_appointments', $input) || !empty($input['can_edit_appointments']) ? 1 : 0;
 
         try {
             $stmt = $this->pdo->prepare(
-                'INSERT INTO users (tenant_id, display_name, email, role, pin_hash, pin_lookup_hash, is_active)
-                 VALUES (:tenant_id, :display_name, :email, :role, :pin_hash, :lookup, 1)'
+                'INSERT INTO users (tenant_id, display_name, email, role, pin_hash, pin_lookup_hash, is_active, can_edit_appointments)
+                 VALUES (:tenant_id, :display_name, :email, :role, :pin_hash, :lookup, 1, :appt)'
             );
             $stmt->execute([
                 'tenant_id' => $tenantId,
@@ -2588,6 +2610,7 @@ final class ApiController
                 'role' => $role,
                 'pin_hash' => $pinHash,
                 'lookup' => $lookup,
+                'appt' => $canEditAppointments,
             ]);
         } catch (\Throwable $e) {
             json_response(['ok' => false, 'message' => 'Could not create user (duplicate PIN in this company?).'], 422);
@@ -2679,6 +2702,13 @@ final class ApiController
                 }
             }
             $this->pdo->prepare('UPDATE users SET is_active = :a WHERE id = :id')->execute(['a' => $active, 'id' => $userId]);
+        }
+
+        if (array_key_exists('can_edit_appointments', $input)) {
+            $flag = !empty($input['can_edit_appointments']) ? 1 : 0;
+            $this->pdo->prepare(
+                'UPDATE users SET can_edit_appointments = :a WHERE id = :id AND tenant_id = :tid'
+            )->execute(['a' => $flag, 'id' => $userId, 'tid' => $tenantId]);
         }
 
         AuditLogger::log($this->pdo, $tenantId, $actorId, 'admin.user.update', ['user_id' => $userId]);
@@ -2842,8 +2872,8 @@ final class ApiController
             $this->seedDefaultPriorities($tenantId);
 
             $uins = $this->pdo->prepare(
-                'INSERT INTO users (tenant_id, display_name, email, role, pin_hash, pin_lookup_hash, is_active)
-                 VALUES (:tid, :dn, :em, \'tenant_admin\', :ph, :lk, 1)'
+                'INSERT INTO users (tenant_id, display_name, email, role, pin_hash, pin_lookup_hash, is_active, can_edit_appointments)
+                 VALUES (:tid, :dn, :em, \'tenant_admin\', :ph, :lk, 1, 1)'
             );
             $uins->execute([
                 'tid' => $tenantId,
@@ -3680,6 +3710,11 @@ final class ApiController
             return;
         }
 
+        if (!$this->userCanEditAppointments()) {
+            json_response(['ok' => false, 'message' => 'You can view the board and mark appointments done, but you cannot add them.'], 403);
+            return;
+        }
+
         $tenantId = Auth::effectiveTenantId();
         $input = $this->input();
         $assignedUserId = (int) ($input['assigned_user_id'] ?? 0);
@@ -3728,6 +3763,11 @@ final class ApiController
         }
 
         AppointmentBoardService::ensureSchema($this->pdo);
+
+        if (!$this->userCanEditAppointments()) {
+            json_response(['ok' => false, 'message' => 'You can view the board and mark appointments done, but you cannot edit them.'], 403);
+            return;
+        }
 
         $tenantId = Auth::effectiveTenantId();
         $input = $this->input();

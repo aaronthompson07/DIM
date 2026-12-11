@@ -2289,6 +2289,12 @@
             <input type="email" class="u-email" value="${u.email ? String(u.email).replace(/"/g, "&quot;") : ""}">
             <label>Role</label>
             <select class="u-role"></select>
+            <h3 class="user-security-heading">Security</h3>
+            <label class="inline-check">
+              <input type="checkbox" class="u-appt-edit" ${Number(u.can_edit_appointments) === 1 ? "checked" : ""}>
+              Appointment board additions
+            </label>
+            <p class="muted form-hint">When this is off, this person can view the appointment board and mark rows done, but cannot add or edit appointments.</p>
             <div class="row-actions">
               <button type="button" class="u-save">Save</button>
               <button type="button" class="u-pin ghost">Set PIN</button>
@@ -2339,6 +2345,7 @@
             display_name: expand.querySelector(".u-name").value.trim(),
             email: expand.querySelector(".u-email").value.trim(),
             role: expand.querySelector(".u-role").value,
+            can_edit_appointments: expand.querySelector(".u-appt-edit")?.checked ? 1 : 0,
           });
           setMessageOk(result.ok, "User updated.", "Update failed.", result.message);
           if (result.ok) loadUsersAdmin();
@@ -2642,12 +2649,15 @@
         email: newUserEmail.value.trim(),
         role: newUserRole.value,
         pin: newUserPin.value,
+        can_edit_appointments: document.getElementById("new-user-can-edit-appointments")?.checked ? 1 : 0,
       });
       setMessageOk(result.ok, "User created.", "Create failed.", result.message);
       if (result.ok) {
         newUserName.value = "";
         newUserEmail.value = "";
         newUserPin.value = "";
+        const apptAdditions = document.getElementById("new-user-can-edit-appointments");
+        if (apptAdditions) apptAdditions.checked = true;
         await loadUsersAdmin();
         await loadTenantUsers();
         if (trainingAdminLoaded) await loadTrainingAdminPanel();
@@ -3909,6 +3919,7 @@
     const keypad = document.getElementById("dashboard-keypad");
     const userMessage = document.getElementById("dashboard-user-message");
     let limitedMode = false;
+    let canEditAppointments = false;
     let companyTimezone = "UTC";
 
     function boardPublicUrlForKey(key) {
@@ -3965,7 +3976,7 @@
             </div>
             <p>Assigned to <strong>${escapeHtml(row.assigned_name)}</strong></p>
             <div class="row-actions row-actions-spaced appointments-item-actions">
-              <button type="button" class="ghost" data-appt-edit="${row.id}">Edit</button>
+              ${canEditAppointments ? `<button type="button" class="ghost" data-appt-edit="${row.id}">Edit</button>` : ""}
               <button type="button" class="ghost" data-appt-done="${row.id}">Mark done</button>
             </div>
           </article>`;
@@ -4092,7 +4103,7 @@
 
     form?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (limitedMode) return;
+      if (limitedMode || !canEditAppointments) return;
       const assignedUserId = Number(assignedSelect?.value || 0);
       const appointmentAt = timeInput?.value || "";
       const patientName = patientInput?.value?.trim() || "";
@@ -4117,7 +4128,7 @@
 
     editForm?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (limitedMode) return;
+      if (limitedMode || !canEditAppointments) return;
       const entryId = Number(document.getElementById("appt-edit-id")?.value || 0);
       const result = await post("/api/board/entries/update", {
         id: entryId,
@@ -4152,7 +4163,14 @@
         return;
       }
       limitedMode = Boolean(me.limited_mode);
+      canEditAppointments = Boolean(me.user.can_edit_appointments);
       companyTimezone = me.company_timezone || "UTC";
+      document.getElementById("appt-new-card")?.classList.toggle("hidden", !canEditAppointments);
+      document.getElementById("appt-intro-edit")?.classList.toggle("hidden", !canEditAppointments);
+      document.getElementById("appt-intro-view")?.classList.toggle("hidden", canEditAppointments);
+      if (!canEditAppointments) {
+        document.getElementById("appt-edit-card")?.classList.add("hidden");
+      }
       if (me.resolved_theme) applyResolvedTheme(me.resolved_theme);
       updateCompanyTimezoneFromMe(me);
       refreshFooterBar();

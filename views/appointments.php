@@ -36,14 +36,15 @@ declare(strict_types=1);
 
     <section class="card appointments-intro">
         <h1 class="today-title">Appointment board</h1>
-        <p class="muted">Add patients to the live display board. Enter a patient name (or leave blank for a random privacy label), choose Room, Treatment, or Anesthesia, assign staff, and set the appointment time.</p>
+        <p class="muted" id="appt-intro-edit">Add patients to the live display board. Enter a patient name (or leave blank for a random privacy label), choose Room, Treatment, or Anesthesia, assign staff, and set the appointment time.</p>
+        <p class="muted hidden" id="appt-intro-view">You can view this board and mark appointments done. Adding and editing is turned off for your account.</p>
         <p class="muted appointments-public-link-wrap hidden" id="appointments-public-link-wrap">
             Public display URL:
             <a href="#" id="appointments-public-link" target="_blank" rel="noopener noreferrer"></a>
         </p>
     </section>
 
-    <section class="card">
+    <section class="card" id="appt-new-card">
         <h2>New appointment</h2>
         <form id="appointment-form" class="stack appointments-form">
             <div>
