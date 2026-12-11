@@ -108,7 +108,8 @@
                 <li><strong>Edit &amp; done</strong> — On the Appointments page, people with additions permission use <strong>Edit</strong> to change a row. Anyone signed in can use <strong>Mark done</strong> to remove a row from the board. On the public display, tap <strong>Done</strong> on a row for the same effect. Rows do not auto-remove by time.</li>
                 <li><strong>Public display</strong> — Under <strong>Admin → Company</strong>, copy the public board URL (or open it from the Appointments page). Open that link on a tablet or TV with <code>?company=…</code> in the address bar.</li>
                 <li><strong>Colors</strong> — Past-due appointments are red, those within the next two hours are yellow, and later ones are green. Rows sort with the most overdue at the top and the furthest appointment at the bottom.</li>
-                <li><strong>Public display</strong> — The board refreshes every 30 seconds and shows appointment <strong>times only</strong> (no dates). The footer clock still shows the full date for reference.</li>
+                <li><strong>Your reminder</strong> — After PIN sign-in, if an appointment assigned to you starts within 10 minutes, a reminder pops up. It is only for that assigned person. Choose <strong>Got it</strong> to dismiss it for this visit.</li>
+                <li><strong>Public display</strong> — The board refreshes every 30 seconds and shows appointment <strong>times only</strong> (no dates). The footer clock still shows the full date for reference. The public display does not show personal reminders.</li>
             </ul>
         </section>
 

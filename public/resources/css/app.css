@@ -274,6 +274,14 @@ li.task { display: flex; justify-content: space-between; border-bottom: 1px soli
   place-items: center;
 }
 .modal.hidden { display: none; }
+.appt-reminder-list { margin: 12px 0 16px; }
+.appt-reminder-list li {
+  display: block;
+  border-bottom: 1px solid #e8edff;
+  padding: 8px 0;
+}
+.theme-dark .appt-reminder-list li { border-bottom-color: #2a3658; }
+.appt-reminder-list li:last-child { border-bottom: 0; }
 .modal-inner {
   width: min(700px, 92vw);
   max-height: min(90vh, 900px);

@@ -1,0 +1,2 @@
+INSERT INTO changelog_entries (version, released_at, sort_order, change_text) VALUES
+('1.0.33', CURDATE(), 0, 'Signed-in staff get an on-screen reminder when an appointment assigned to them starts within 10 minutes. Other people do not see that reminder.');

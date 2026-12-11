@@ -75,6 +75,16 @@ if (!empty($_SESSION['company_authenticated'])) {
     }
 }
 ?>
+<?php if (!empty($_SESSION['company_authenticated'])) { ?>
+<div id="appt-reminder-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="appt-reminder-title">
+    <div class="modal-inner">
+        <h3 id="appt-reminder-title">Appointment starting soon</h3>
+        <p class="muted">Assigned to you and starting within 10 minutes. Other people do not see this reminder.</p>
+        <ul id="appt-reminder-list" class="appt-reminder-list"></ul>
+        <button type="button" id="appt-reminder-dismiss">Got it</button>
+    </div>
+</div>
+<?php } ?>
 <?php if ($arrowchatFooterSrc !== null) { ?>
 <script type="text/javascript" src="<?= htmlspecialchars($arrowchatFooterSrc, ENT_QUOTES, 'UTF-8') ?>" charset="utf-8"></script>
 <?php } ?>

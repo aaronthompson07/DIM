@@ -4240,6 +4240,115 @@
     })();
   }
 
+  function setupAppointmentReminders() {
+    const modal = document.getElementById("appt-reminder-modal");
+    const listEl = document.getElementById("appt-reminder-list");
+    const dismissBtn = document.getElementById("appt-reminder-dismiss");
+    if (!modal || !listEl) return;
+
+    const windowMinutes = 10;
+    let userId = 0;
+    let timer = null;
+    let showingIds = [];
+
+    function seenKey() {
+      return `dim-appt-reminders:${userId}`;
+    }
+
+    function seenIds() {
+      try {
+        const raw = sessionStorage.getItem(seenKey());
+        const parsed = raw ? JSON.parse(raw) : [];
+        return new Set(Array.isArray(parsed) ? parsed.map((id) => Number(id)) : []);
+      } catch {
+        return new Set();
+      }
+    }
+
+    function remember(ids) {
+      const next = seenIds();
+      ids.forEach((id) => next.add(Number(id)));
+      sessionStorage.setItem(seenKey(), JSON.stringify([...next]));
+    }
+
+    function minutesUntil(iso) {
+      const start = new Date(iso).getTime();
+      if (Number.isNaN(start)) return null;
+      return (start - Date.now()) / 60000;
+    }
+
+    function whenLabel(mins) {
+      if (mins < 1) return "starting now";
+      const whole = Math.ceil(mins);
+      return `in ${whole} minute${whole === 1 ? "" : "s"}`;
+    }
+
+    function hide() {
+      showingIds = [];
+      modal.classList.add("hidden");
+      listEl.innerHTML = "";
+    }
+
+    function show(rows) {
+      showingIds = rows.map((row) => Number(row.id));
+      listEl.innerHTML = rows
+        .map((row) => {
+          const mins = minutesUntil(row.appointment_at);
+          const when = mins == null ? "" : whenLabel(mins);
+          const typeLabel = escapeHtml(row.appointment_type_label || "Room");
+          return `<li>
+            <strong>${escapeHtml(row.patient_name || "Patient")}</strong>
+            <span class="muted"> · ${typeLabel} · ${escapeHtml(row.appointment_time_display || "")}</span>
+            <div>${escapeHtml(when)}</div>
+          </li>`;
+        })
+        .join("");
+      modal.classList.remove("hidden");
+    }
+
+    async function check() {
+      if (!userId) return;
+      let data;
+      try {
+        data = await get("/api/board/entries");
+      } catch {
+        return;
+      }
+      if (!data.ok || !Array.isArray(data.entries)) return;
+      const seen = seenIds();
+      const due = data.entries.filter((row) => {
+        if (Number(row.assigned_user_id) !== userId) return false;
+        if (seen.has(Number(row.id))) return false;
+        const mins = minutesUntil(row.appointment_at);
+        return mins != null && mins >= 0 && mins <= windowMinutes;
+      });
+      if (!due.length) {
+        hide();
+        return;
+      }
+      show(due);
+    }
+
+    dismissBtn?.addEventListener("click", () => {
+      remember(showingIds);
+      hide();
+    });
+
+    (async () => {
+      const me = await get("/api/auth/me");
+      if (!me.ok || !me.user?.id) return;
+      userId = Number(me.user.id);
+      if (!userId) return;
+      await check();
+      timer = setInterval(check, 30000);
+    })();
+
+    window.addEventListener("pagehide", () => {
+      if (timer) clearInterval(timer);
+    });
+  }
+
+  setupAppointmentReminders();
   setupLogin();
   setupRegister();
   setupDashboard();
