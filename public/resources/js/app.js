@@ -4055,10 +4055,12 @@
     async function refreshBoard() {
       const data = await get("/api/board/entries");
       if (!data.ok) return;
-      if (data.board_public_key && publicLink && publicWrap) {
+      if (canEditAppointments && data.board_public_key && publicLink && publicWrap) {
         publicLink.href = boardPublicUrlForKey(data.board_public_key);
         publicLink.textContent = publicLink.href;
         publicWrap.classList.remove("hidden");
+      } else if (publicWrap) {
+        publicWrap.classList.add("hidden");
       }
       renderActiveList(data.entries || []);
     }

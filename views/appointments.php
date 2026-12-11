@@ -66,7 +66,7 @@ declare(strict_types=1);
             <div>
                 <label for="appt-time">Appointment date &amp; time</label>
                 <input type="datetime-local" id="appt-time" required>
-                <p class="muted form-hint">Times use your company time zone. The public board shows the time only.</p>
+                <p class="muted appointments-time-hint">Times use your company time zone. The public board shows the time only.</p>
             </div>
             <button type="submit" id="appt-submit">Add to board</button>
         </form>

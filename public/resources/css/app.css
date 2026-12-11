@@ -2442,6 +2442,15 @@ body.theme-dark[data-holiday-skin="christmas"] {
 }
 
 /* Appointment board (staff + public display) */
+.appointments-page .appointments-form input[type="datetime-local"] {
+  display: block;
+  width: min(100%, 280px);
+  margin-top: 6px;
+}
+.appointments-page .appointments-time-hint {
+  margin: 14px 0 0;
+  clear: both;
+}
 .appointments-page .appointments-form textarea {
   width: 100%;
   min-height: 5.5rem;
